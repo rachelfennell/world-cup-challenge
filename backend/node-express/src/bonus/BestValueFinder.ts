@@ -64,8 +64,62 @@ export function findBestValue(
   flightPrices: FlightPrice[],
   originCity: City
 ): BestValueResult {
-  // TODO: Implement this function
-  return buildErrorResult('Not implemented yet');
+  
+// Step 1 — handle empty matches
+  if (!allMatches || allMatches.length === 0) {
+    return buildErrorResult('No matches available');
+  }
+
+  // Step 2 — get cheapest match from each required country
+  const selectedMatches: MatchWithCity[] = [];
+
+  for (const country of REQUIRED_COUNTRIES) {
+    const countryMatches = allMatches
+      .filter((m) => m.city.country === country)
+      .sort((a, b) => getMatchTicketPrice(a) - getMatchTicketPrice(b));
+
+    if (countryMatches.length === 0) {
+      return buildErrorResult(`No matches available in ${country}`);
+    }
+
+    selectedMatches.push(countryMatches[0]);
+  }
+
+  // Step 3 — sort remaining matches by ticket price (cheapest first)
+  const selectedIds = new Set(selectedMatches.map((m) => m.id));
+  const remaining = allMatches
+    .filter((m) => !selectedIds.has(m.id))
+    .sort((a, b) => getMatchTicketPrice(a) - getMatchTicketPrice(b));
+
+  // Step 4 — keep adding matches while within budget
+  for (const match of remaining) {
+    const candidate = [...selectedMatches, match].sort(
+      (a, b) => new Date(a.kickoff).getTime() - new Date(b.kickoff).getTime()
+    );
+    const cost = calculateTotalCost(candidate, originCity, flightPrices);
+
+    if (cost <= budget) {
+      selectedMatches.push(match);
+    }
+  }
+
+  // Step 5 — sort final selection by date
+  selectedMatches.sort(
+    (a, b) => new Date(a.kickoff).getTime() - new Date(b.kickoff).getTime()
+  );
+
+  // Step 6 — check if we have minimum matches
+  if (selectedMatches.length < MINIMUM_MATCHES) {
+    return buildErrorResult(
+      `Could not find ${MINIMUM_MATCHES} matches within budget of $${budget}`
+    );
+  }
+
+  // Step 7 — build and return result
+  const totalCost = calculateTotalCost(selectedMatches, originCity, flightPrices);
+  const withinBudget = totalCost <= budget;
+
+  return buildResult(selectedMatches, totalCost, withinBudget, budget, originCity, flightPrices);
 }
 
 // ============================================================

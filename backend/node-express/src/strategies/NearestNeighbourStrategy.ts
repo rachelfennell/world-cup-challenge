@@ -60,11 +60,70 @@ export class NearestNeighbourStrategy implements RouteStrategy {
   // ============================================================
 
   optimise(matches: MatchWithCity[], originCity?: City): OptimisedRoute {
-    // TODO: Your code here
+    
+// Step 1 — handle empty input
+    if (!matches || matches.length === 0) {
+      return this.createEmptyRoute();
+
+    }
     const orderedMatches: MatchWithCity[] = [];
 
-    // TODO: Your code here
+// Step 2 — sort matches by kickoff date
+    matches.sort(
+      (a, b) => new Date(a.kickoff).getTime() - new Date(b.kickoff).getTime()
+    );
 
+    // Step 3 — group matches by date
+    const groupedByDate: { [date: string]: MatchWithCity[] } = {};
+
+    matches.forEach(match => {
+      const date = match.kickoff.split('T')[0];
+      if (!groupedByDate[date]) {
+        groupedByDate[date] = [];
+      }
+      groupedByDate[date].push(match);
+    });
+
+    // Step 4 — process each date
+    const sortedDates = Object.keys(groupedByDate).sort();
+
+    let currentCity = originCity;
+
+    sortedDates.forEach(date => {
+      const matchesForDay = groupedByDate[date];
+
+      // If only one match
+      if (matchesForDay.length === 1) {
+        const match = matchesForDay[0];
+        orderedMatches.push(match);
+        currentCity = match.city;
+      } else {
+        // Multiple matches → find nearest
+        let nearestMatch = matchesForDay[0];
+        let shortestDistance = Infinity;
+
+        matchesForDay.forEach(match => {
+          if (!currentCity) return;
+
+          const distance = calculateDistance(
+            currentCity.latitude,
+            currentCity.longitude,
+            match.city.latitude,
+            match.city.longitude
+          );
+
+          if (distance < shortestDistance) {
+            shortestDistance = distance;
+            nearestMatch = match;
+          }
+        });
+
+        orderedMatches.push(nearestMatch);
+        currentCity = nearestMatch.city;
+      }
+    });
+
+    // Step 5 — build + validate route
     const route = this.buildRoute(orderedMatches, originCity);
     this.validateRoute(route, orderedMatches);
     return route;
@@ -89,8 +148,44 @@ export class NearestNeighbourStrategy implements RouteStrategy {
   // ============================================================
 
   private validateRoute(route: OptimisedRoute, matches: MatchWithCity[]): void {
-    // TODO: Your implementation
+    
+const warnings: string[] = [];
+
+
+// Check minimum matches
+    if (matches.length < NearestNeighbourStrategy.MINIMUM_MATCHES) {
+      warnings.push(
+        `Must have at least ${NearestNeighbourStrategy.MINIMUM_MATCHES} matches`
+      );
+    }
+
+    // Get countries visited
+    const countriesVisited = [
+      ...new Set(matches.map(m => m.city.country)),
+    ];
+
+    // Find missing countries
+    const missingCountries =
+      NearestNeighbourStrategy.REQUIRED_COUNTRIES.filter(
+        country => !countriesVisited.includes(country)
+      );
+
+    if (missingCountries.length > 0) {
+      warnings.push(`Missing countries: ${missingCountries.join(', ')}`);
+    }
+
+    // Set route fields
+    route.countriesVisited = countriesVisited;
+    route.missingCountries = missingCountries;
+    route.warnings = warnings;
+
+    // Feasibility
+    route.feasible = warnings.length === 0;
   }
+
+
+
+  
 
   // ============================================================
   //  Helper Methods (provided - no changes needed)

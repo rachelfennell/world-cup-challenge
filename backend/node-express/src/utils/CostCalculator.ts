@@ -83,7 +83,37 @@ export function calculate(
   flightPrices: FlightPrice[],
   originCity: City
 ): BudgetResult {
-  // TODO: Your implementation here
+    // Step 1 — sort matches by kickoff date
+  const sortedMatches = [...matches].sort(
+    (a, b) => new Date(a.kickoff).getTime() - new Date(b.kickoff).getTime()
+  );
+
+  // Step 2 — find countries visited
+  const countriesVisited = [...new Set(sortedMatches.map((m) => m.city.country))];
+
+  // Step 3 — find missing countries
+  const missingCountries = REQUIRED_COUNTRIES.filter(
+    (c) => !countriesVisited.includes(c)
+  );
+
+  // Step 4 — calculate costs
+  const tickets = calculateTicketsCost(sortedMatches);
+  const flights = calculateFlightsCost(originCity, sortedMatches, flightPrices);
+  const accommodation = calculateAccommodationCost(sortedMatches);
+  const total = tickets + flights + accommodation;
+
+  // Step 5 — build cost breakdown
+  const costBreakdown: CostBreakdown = { flights, accommodation, tickets, total };
+
+  // Step 6 — determine feasibility
+  const feasible = missingCountries.length === 0 && total <= budget;
+
+  // Step 7 — generate suggestions
+  const suggestions = generateSuggestions(missingCountries, total, budget, sortedMatches);
+
+  // Step 8 — build route
+  const route = buildRoute(sortedMatches, 'budget-optimised');
+
   return {
     feasible: false,
     costBreakdown: { flights: 0, accommodation: 0, tickets: 0, total: 0 },

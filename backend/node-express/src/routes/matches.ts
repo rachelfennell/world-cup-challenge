@@ -31,8 +31,18 @@ const router = Router();
 // ============================================================
 
 router.get('/', (_req, res) => {
-  // TODO: Replace with your implementation
-  res.status(501).json({ error: 'Not implemented yet' });
+  
+  try {
+    const city = _req.query.city as string | undefined;
+    const date = _req.query.date as string | undefined;
+
+    const matches = MatchModel.getAll({ city, date });
+
+    res.status(200).json(matches);
+  } catch (error) {
+
+    res.status(500).json({ error: 'Failed to fetch and load matches' });
+  }
 });
 
 // ============================================================
@@ -47,8 +57,27 @@ router.get('/', (_req, res) => {
 // ============================================================
 
 router.get('/:id', (_req, res) => {
-  // TODO: Replace with your implementation
-  res.status(501).json({ error: 'Not implemented yet' });
+  
+  try {
+    const match = MatchModel.getById(_req.params.id);
+
+    if (!match) {
+      res.status(404).json({ error: 'Match not found' });
+      return;
+
+    }
+    res.status(200).json(match);
+
+  } catch (error) {
+    
+    res.status(500).json({ error: 'Failed to fetch and load match' });
+  }
 });
+
+
+
+
+
+
 
 export default router;

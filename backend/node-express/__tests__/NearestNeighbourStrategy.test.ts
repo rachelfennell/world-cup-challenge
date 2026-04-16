@@ -1,6 +1,33 @@
 import { NearestNeighbourStrategy } from '../src/strategies/NearestNeighbourStrategy';
 import { MatchWithCity } from '../src/strategies/RouteStrategy';
 
+// Helper function
+const makeMatch = (
+  id: string,
+  kickoff: string,
+  country: string,
+  lat: number,
+  lng: number
+): MatchWithCity => ({
+  id,
+  kickoff,
+  group: 'A',
+  matchDay: 1,
+  ticketPrice: 100,
+  homeTeam: { id: 'h1', name: 'Home', code: 'HME', group: 'A' },
+  awayTeam: { id: 'a1', name: 'Away', code: 'AWY', group: 'A' },
+  city: {
+    id: `city-${id}`,
+    name: `City ${id}`,
+    country,
+    latitude: lat,
+    longitude: lng,
+    stadium: 'Stadium',
+    accommodation_per_night: 100,
+  },
+});
+
+
 /**
  * NearestNeighbourStrategyTest — YOUR TASK #4
  *
@@ -20,27 +47,50 @@ describe('NearestNeighbourStrategy', () => {
     strategy = new NearestNeighbourStrategy();
   });
 
+  // Test 1
   it('should return a valid route for multiple matches (happy path)', () => {
-    // TODO: Implement test
-    // Arrange: Create an array of matches across different cities and dates
-    // Act: Call strategy.optimise(matches)
-    // Assert: Verify the result has stops, totalDistance > 0, and strategy = 'nearest-neighbour'
-    fail('Test not implemented');
+    // Arrange
+    const matches = [
+      makeMatch('1', '2026-06-11T18:00:00', 'USA',    33.75, -84.39),
+      makeMatch('2', '2026-06-13T18:00:00', 'Mexico', 19.43, -99.13),
+      makeMatch('3', '2026-06-15T18:00:00', 'Canada', 43.65, -79.38),
+    ];
+
+    // Act
+    const route = strategy.optimise(matches);
+
+    // Assert
+    expect(route.stops.length).toBe(3);
+    expect(route.totalDistance).toBeGreaterThan(0);
+    expect(route.strategy).toBe('nearest-neighbour');
   });
 
+  // Test 2
   it('should return an empty route for empty matches', () => {
-    // TODO: Implement test
-    // Arrange: Create an empty array of matches
-    // Act: Call strategy.optimise([])
-    // Assert: Verify the result has empty stops and totalDistance = 0
-    fail('Test not implemented');
+    // Arrange
+    const matches: MatchWithCity[] = [];
+
+    // Act
+    const route = strategy.optimise(matches);
+
+    // Assert
+    expect(route.stops).toHaveLength(0);
+    expect(route.totalDistance).toBe(0);
   });
 
+  // Test 3
   it('should return zero distance for a single match', () => {
-    // TODO: Implement test
-    // Arrange: Create an array with a single match
-    // Act: Call strategy.optimise(matches)
-    // Assert: Verify totalDistance = 0 and stops.length = 1
-    fail('Test not implemented');
+    // Arrange
+    const matches = [
+      makeMatch('1', '2026-06-11T18:00:00', 'USA', 33.75, -84.39),
+    ];
+
+    // Act
+    const route = strategy.optimise(matches);
+
+    // Assert
+    expect(route.stops.length).toBe(1);
+    expect(route.totalDistance).toBe(0);
   });
+
 });
